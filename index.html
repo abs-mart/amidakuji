@@ -1584,7 +1584,15 @@
         .game-speed-btn { font-size: 0.8rem; font-weight: 900; padding: 6px 10px; border-radius: 12px; color: #64748b; background: transparent; white-space: nowrap; transition: background-color 0.15s ease, color 0.15s ease; }
         .game-speed-btn.is-active { background: var(--xm-red, #ec4899); color: #fff; }
         .game-speed-btn:focus-visible { outline: 3px solid #2ec4c6; outline-offset: 2px; }
-        .ipad-mode .game-speed-btn { font-size: 0.9rem; padding: 0 12px; }
+        /* iPad表示: 下のバーが高くならないように、わくの内側の余白をなくし、ボタンの高さを44pxにする */
+        .ipad-mode .game-speed { padding: 0 2px; gap: 2px; }
+        .ipad-mode .game-speed .game-speed-btn { font-size: 0.9rem; padding: 0 10px; min-height: 44px; min-width: 0; }
+        .ipad-mode .game-speed-label-text { display: none; }
+        /* iPad縦向きの幅: 1段に入らないので、はやさは下のバーの2段目のまん中に置く（キャラとボタンが重ならないように） */
+        @media (max-width: 960px) {
+            .ipad-mode .game-controls::after { content: ''; order: 9; flex-basis: 100%; height: 0; }
+            .ipad-mode .game-speed { order: 10; margin: 0 auto; }
+        }
         .ipad-mode .game-controls { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 25; }
         .controls-mascot { display: none; }
         .ipad-mode .controls-mascot {
@@ -2531,7 +2539,7 @@
                 </div>
                 <!-- はやさ: 線が進んでいる途中でも、その位置から新しい速さになる -->
                 <div class="game-speed" role="group" aria-label="はやさ">
-                    <span class="game-speed-label"><i class="fas fa-gauge text-pink-500" aria-hidden="true"></i> はやさ</span>
+                    <span class="game-speed-label"><i class="fas fa-gauge text-pink-500" aria-hidden="true"></i><span class="game-speed-label-text"> はやさ</span></span>
                     <button type="button" onclick="setSpeed('slow')" id="game-speed-slow" class="game-speed-btn" aria-pressed="false">のろのろ</button>
                     <button type="button" onclick="setSpeed('normal')" id="game-speed-normal" class="game-speed-btn is-active" aria-pressed="true">ふつう</button>
                     <button type="button" onclick="setSpeed('fast')" id="game-speed-fast" class="game-speed-btn" aria-pressed="false">ばくばく</button>
