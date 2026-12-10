@@ -1584,6 +1584,7 @@
         /* 抽選画面のはやさ切り替え（1つのわくに3つ並べる） */
         .game-speed { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border: 2px solid #111; border-radius: 16px; background: #fff; }
         .game-speed-label { font-size: 0.75rem; font-weight: 900; color: #64748b; padding: 0 6px 0 4px; white-space: nowrap; }
+        .game-speed-label-text { margin-left: 4px; }
         .game-speed-btn { font-size: 0.8rem; font-weight: 900; padding: 6px 10px; border-radius: 12px; color: #64748b; background: transparent; white-space: nowrap; transition: background-color 0.15s ease, color 0.15s ease; }
         .game-speed-btn.is-active { background: var(--xm-red, #ec4899); color: #fff; }
         .game-speed-btn:focus-visible { outline: 3px solid #2ec4c6; outline-offset: 2px; }
@@ -1591,6 +1592,15 @@
         .ipad-mode .game-speed { padding: 0 2px; gap: 2px; }
         .ipad-mode .game-speed .game-speed-btn { font-size: 0.9rem; padding: 0 10px; min-height: 44px; min-width: 0; }
         .ipad-mode .game-speed-label-text { display: none; }
+        /* iPad横向きの幅: 抽選中に押しやすいように、ほかのボタンと同じ48pxにして間をあけ、「はやさ」の文字も出す。
+           わくは外側の線（box-shadow）にして、下のバーの高さは変えない */
+        @media (min-width: 961px) {
+            .ipad-mode .game-speed { border: 0; box-shadow: 0 0 0 2px #111; padding: 0 3px; gap: 4px; }
+            .ipad-mode .game-speed .game-speed-btn { min-height: 48px; padding: 0 8px; font-size: 0.9rem; }
+            .ipad-mode .game-speed-label { padding: 0 2px 0 5px; font-size: 0.85rem; color: #334155; }
+            .ipad-mode .game-speed-label .fa-gauge { display: none; } /* 文字を出すのでアイコンは外して、キャラのセリフの幅を残す */
+            .ipad-mode .game-speed-label-text { display: inline; margin-left: 0; }
+        }
         /* iPad縦向きの幅: 1段に入らないので、はやさは下のバーの2段目のまん中に置く（キャラとボタンが重ならないように） */
         @media (max-width: 960px) {
             .ipad-mode .game-controls::after { content: ''; order: 9; flex-basis: 100%; height: 0; }
@@ -2542,7 +2552,7 @@
                 </div>
                 <!-- はやさ: 線が進んでいる途中でも、その位置から新しい速さになる -->
                 <div class="game-speed" role="group" aria-label="はやさ">
-                    <span class="game-speed-label"><i class="fas fa-gauge text-pink-500" aria-hidden="true"></i><span class="game-speed-label-text"> はやさ</span></span>
+                    <span class="game-speed-label"><i class="fas fa-gauge text-pink-500" aria-hidden="true"></i><span class="game-speed-label-text">はやさ</span></span>
                     <button type="button" onclick="setSpeed('slow')" id="game-speed-slow" class="game-speed-btn" aria-pressed="false">のろのろ</button>
                     <button type="button" onclick="setSpeed('normal')" id="game-speed-normal" class="game-speed-btn is-active" aria-pressed="true">ふつう</button>
                     <button type="button" onclick="setSpeed('fast')" id="game-speed-fast" class="game-speed-btn" aria-pressed="false">ばくばく</button>
