@@ -1578,6 +1578,13 @@
             .ipad-mode .game-controls { padding: 8px 14px; }
             .ipad-mode .game-bottom-row { display: none; }
         }
+        /* 抽選画面のはやさ切り替え（1つのわくに3つ並べる） */
+        .game-speed { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border: 2px solid #111; border-radius: 16px; background: #fff; }
+        .game-speed-label { font-size: 0.75rem; font-weight: 900; color: #64748b; padding: 0 6px 0 4px; white-space: nowrap; }
+        .game-speed-btn { font-size: 0.8rem; font-weight: 900; padding: 6px 10px; border-radius: 12px; color: #64748b; background: transparent; white-space: nowrap; transition: background-color 0.15s ease, color 0.15s ease; }
+        .game-speed-btn.is-active { background: var(--xm-red, #ec4899); color: #fff; }
+        .game-speed-btn:focus-visible { outline: 3px solid #2ec4c6; outline-offset: 2px; }
+        .ipad-mode .game-speed-btn { font-size: 0.9rem; padding: 0 12px; }
         .ipad-mode .game-controls { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 25; }
         .controls-mascot { display: none; }
         .ipad-mode .controls-mascot {
@@ -2094,6 +2101,26 @@
         .stock-to-list { font-size: 0.75rem; font-weight: 900; padding: 0.3rem 0.7rem; border-radius: 999px; background: #111; color: #f5c518; white-space: nowrap; }
         .stock-to-list:disabled { opacity: 0.35; cursor: not-allowed; }
         .stock-fill-btn { width: 100%; }
+        /* 登録したあとに直す（在庫・おみやげリストの鉛筆ボタン） */
+        .item-edit-btn { color: #64748b; }
+        .item-edit-btn:hover { color: #0f6b4a; background: #ecfdf5; }
+        .item-edit { display: grid; gap: 0.6rem; }
+        .item-edit-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+        @media (min-width: 640px) { .item-edit-fields.has-expiry { grid-template-columns: minmax(0, 1fr) 160px; } }
+        .item-edit-label { font-size: 0.72rem; font-weight: 900; color: #64748b; margin-left: 0.25rem; }
+        .item-edit input[type="text"], .item-edit input[type="date"] {
+            width: 100%; border: 2px solid #e2e8f0; border-radius: 0.9rem; padding: 0.55rem 0.8rem; font-weight: 700; background: #fff; color: #334155;
+        }
+        .item-edit input:focus { outline: none; border-color: rgba(15, 107, 74, 0.5); box-shadow: 0 0 0 4px rgba(15, 107, 74, 0.12); }
+        .item-edit-flags { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; }
+        .item-edit-flags label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; font-weight: 900; color: #475569; cursor: pointer; }
+        .item-edit-note { font-size: 0.72rem; font-weight: 700; color: #64748b; }
+        .item-edit-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+        .item-edit-save { font-size: 0.85rem; font-weight: 900; padding: 0.5rem 1.1rem; border-radius: 999px; background: #0f6b4a; color: #fff; border: 2px solid #111; }
+        .item-edit-cancel { font-size: 0.85rem; font-weight: 900; padding: 0.5rem 1.1rem; border-radius: 999px; background: #fff; color: #475569; border: 2px solid #cbd5e1; }
+        .item-row-editing { border-color: #6ee7b7 !important; background: #f0fdf7 !important; }
+        /* スマホ幅: 直している間は写真の枠を隠して、入力欄を横いっぱいに使う（写真はふだんの行から撮りなおせる） */
+        @media (max-width: 639px) { .item-row-editing .stock-thumb { display: none; } }
         /* みんなの在庫（Googleログインで共有） */
         .stock-cloud { border: 2px dashed #9fd3b8; background: #f3fbf6; border-radius: 1rem; padding: 0.75rem 0.9rem; }
         .stock-cloud.is-member { border-style: solid; border-color: #a7f3d0; background: #ecfdf5; }
@@ -2502,6 +2529,13 @@
                     <span class="controls-mascot-face"><img src="assets/christmas/gal-xmas-wave.png" alt=""></span>
                     <span class="controls-mascot-bubble"><span class="controls-mascot-speech" id="controls-mascot-speech">がんばれ〜！</span></span>
                 </div>
+                <!-- はやさ: 線が進んでいる途中でも、その位置から新しい速さになる -->
+                <div class="game-speed" role="group" aria-label="はやさ">
+                    <span class="game-speed-label"><i class="fas fa-gauge text-pink-500" aria-hidden="true"></i> はやさ</span>
+                    <button type="button" onclick="setSpeed('slow')" id="game-speed-slow" class="game-speed-btn" aria-pressed="false">のろのろ</button>
+                    <button type="button" onclick="setSpeed('normal')" id="game-speed-normal" class="game-speed-btn is-active" aria-pressed="true">ふつう</button>
+                    <button type="button" onclick="setSpeed('fast')" id="game-speed-fast" class="game-speed-btn" aria-pressed="false">ばくばく</button>
+                </div>
                 <div class="flex gap-3">
                      <button onclick="resetPaths()" class="px-5 py-2 bg-white text-slate-500 font-black hover:bg-slate-50 transition btn-pop text-sm">
                         <i class="fas fa-undo mr-1"></i> もういっかい
@@ -2836,6 +2870,9 @@
                     ? 'border-black bg-pink-500 text-white shadow-md'
                     : 'border-neutral-200 bg-white text-neutral-500 hover:bg-neutral-50';
                 btn.className = `${baseClass} ${stateClass}`;
+                const gameBtn = document.getElementById(`game-speed-${speed}`);
+                gameBtn.classList.toggle('is-active', speed === activeSpeed);
+                gameBtn.setAttribute('aria-pressed', String(speed === activeSpeed));
             });
         }
 
@@ -2852,7 +2889,8 @@
                     normal: 'ちょうどいいかも！',
                     fast: 'ばくばくいくぜ！！ ⚡'
                 };
-                setMascotSpeech(tips[next] || tips.normal);
+                if (isGamePanelOpen()) setGameMascotSpeech(tips[next] || tips.normal);
+                else setMascotSpeech(tips[next] || tips.normal);
             }
             saveAppState();
         }
@@ -3022,6 +3060,7 @@
 
             currentCount = 4;
             bulkItems = [];
+            editingBulk = null;
             closeAlcoholModal();
             distributionMode = 'lottery';
             currentSpeed = 'normal';
@@ -3371,8 +3410,15 @@
                 renderStock();
                 return;
             }
+            const restoreFocus = rememberEditFocus();
             bulkItems.forEach((item, index) => {
                 const li = document.createElement('li');
+                if (editingBulk?.item === item) {
+                    li.className = 'item-row-editing bg-white px-4 py-3 rounded-2xl border-2 border-pink-100 shadow-sm';
+                    li.innerHTML = itemEditFormHtml('bulk', editingBulk, Boolean(findStock(item.stockId)));
+                    listEl.appendChild(li);
+                    return;
+                }
                 li.className = 'flex justify-between items-center gap-3 bg-white px-4 py-3 rounded-2xl border-2 border-pink-100 shadow-sm animate-fade-in';
                 const itemKinds = kindsOfItem(item);
                 const alcoholBadge = itemKinds.map(kind => `<span class="${CHALLENGE_KINDS[kind].badgeClass} text-xs font-black px-3 py-1 rounded-full border inline-block mt-2 ml-1">${CHALLENGE_KINDS[kind].badge}</span>`).join('');
@@ -3383,9 +3429,10 @@
                 const expiry = lot ? expiryInfo(lot.expiry) : null;
                 const expiryBadge = expiry && expiry.level !== 'none' ? `<span class="expiry-badge expiry-${expiry.level} mt-2 ml-1">${expiry.level === 'expired' ? '⚠ ' : ''}${expiry.label}</span>` : '';
                 const maxCount = bulkItemMax(item);
-                li.innerHTML = `<div class="flex items-center gap-3 min-w-0 flex-1"><span class="w-12 h-12 rounded-2xl bg-pink-50 border border-pink-100 flex items-center justify-center text-lg shadow-sm flex-shrink-0 overflow-hidden">${photo ? `<img class="prize-thumb" src="${photo}" alt="">` : itemIcon}</span><div class="min-w-0 flex-1"><span class="font-bold text-slate-700 text-base md:text-lg break-all block">${escapeHtml(item.name)}</span><span class="inline-flex items-center gap-1 mt-2 align-middle"><button onclick="changeBulkItemCount(${index}, -1)" ${item.count <= 1 ? 'disabled' : ''} class="bulk-count-btn w-7 h-7 rounded-full bg-white text-pink-500 border border-pink-200 font-black text-base flex items-center justify-center" aria-label="${escapeHtml(item.name)}の個数を減らす">-</button><span class="text-slate-600 text-xs font-black bg-yellow-100/80 px-3 py-1 rounded-full border border-yellow-100 inline-block whitespace-nowrap" aria-live="polite">× ${item.count}</span><button onclick="changeBulkItemCount(${index}, 1)" ${item.count >= maxCount ? 'disabled' : ''} class="bulk-count-btn w-7 h-7 rounded-full bg-pink-500 text-white border border-pink-500 font-black text-base flex items-center justify-center" aria-label="${escapeHtml(item.name)}の個数を増やす">+</button></span>${expiryBadge}${jackpotBadge}${alcoholBadge}</div></div><button onclick="removeBulkItem(${index})" class="text-pink-500 hover:text-pink-600 w-8 h-8 flex items-center justify-center rounded-xl hover:bg-pink-50 transition flex-shrink-0" aria-label="商品を削除"><i class="fas fa-times"></i></button>`;
+                li.innerHTML = `<div class="flex items-center gap-3 min-w-0 flex-1"><span class="w-12 h-12 rounded-2xl bg-pink-50 border border-pink-100 flex items-center justify-center text-lg shadow-sm flex-shrink-0 overflow-hidden">${photo ? `<img class="prize-thumb" src="${photo}" alt="">` : itemIcon}</span><div class="min-w-0 flex-1"><span class="font-bold text-slate-700 text-base md:text-lg break-all block">${escapeHtml(item.name)}</span><span class="inline-flex items-center gap-1 mt-2 align-middle"><button onclick="changeBulkItemCount(${index}, -1)" ${item.count <= 1 ? 'disabled' : ''} class="bulk-count-btn w-7 h-7 rounded-full bg-white text-pink-500 border border-pink-200 font-black text-base flex items-center justify-center" aria-label="${escapeHtml(item.name)}の個数を減らす">-</button><span class="text-slate-600 text-xs font-black bg-yellow-100/80 px-3 py-1 rounded-full border border-yellow-100 inline-block whitespace-nowrap" aria-live="polite">× ${item.count}</span><button onclick="changeBulkItemCount(${index}, 1)" ${item.count >= maxCount ? 'disabled' : ''} class="bulk-count-btn w-7 h-7 rounded-full bg-pink-500 text-white border border-pink-500 font-black text-base flex items-center justify-center" aria-label="${escapeHtml(item.name)}の個数を増やす">+</button></span>${expiryBadge}${jackpotBadge}${alcoholBadge}</div></div><div class="flex flex-col sm:flex-row items-center gap-1 flex-shrink-0"><button onclick="startBulkEdit(${index})" class="item-edit-btn w-8 h-8 flex items-center justify-center rounded-xl transition" aria-label="${escapeHtml(item.name)}を直す"><i class="fas fa-pen"></i></button><button onclick="removeBulkItem(${index})" class="text-pink-500 hover:text-pink-600 w-8 h-8 flex items-center justify-center rounded-xl hover:bg-pink-50 transition flex-shrink-0" aria-label="商品を削除"><i class="fas fa-times"></i></button></div>`;
                 listEl.appendChild(li);
             });
+            restoreFocus();
             updatePrizePreview();
             renderStock();
         }
@@ -3720,6 +3767,167 @@
             setMascotSpeech('在庫からけしたよ');
         }
 
+        // ---- 登録したあとに直す（商品名・賞味期限・お酒/大きい/あたり） ----
+        // 直している途中の入力は下書きに持つ。みんなの在庫の更新などで一覧が描きなおされても、入力が消えないようにするため
+        let editingStock = null; // { id, name, expiry, isAlcohol, isPlush, isJackpot }
+        let editingBulk = null;  // { item（おみやげリストの行そのもの）, name, expiry, isAlcohol, isPlush, isJackpot }
+
+        function escapeAttr(str) {
+            return escapeHtml(String(str ?? '')).replace(/"/g, '&quot;');
+        }
+
+        function itemEditFormHtml(kind, draft, withExpiry) {
+            const p = `${kind}-edit`;
+            const check = (flag, label, accent) => `<label><input type="checkbox" id="${p}-${flag}" class="w-4 h-4 ${accent}" ${draft[flag] ? 'checked' : ''} onchange="updateEditDraft('${kind}', '${flag}', this.checked)"> ${label}</label>`;
+            const linkedNote = kind === 'bulk' && withExpiry ? '<p class="item-edit-note">在庫から入れた商品なので、在庫のほうも同じ内容に直ります</p>' : '';
+            const keys = `onkeydown="handleEditKey(event, '${kind}')"`;
+            return `<div class="item-edit">`
+                + `<div class="item-edit-fields ${withExpiry ? 'has-expiry' : ''}">`
+                + `<div class="min-w-0"><label for="${p}-name" class="item-edit-label">商品名</label><input type="text" id="${p}-name" value="${escapeAttr(draft.name)}" enterkeyhint="done" oninput="updateEditDraft('${kind}', 'name', this.value)" ${keys}></div>`
+                + (withExpiry ? `<div class="min-w-0"><label for="${p}-expiry" class="item-edit-label">賞味期限</label><input type="date" id="${p}-expiry" value="${escapeAttr(draft.expiry)}" oninput="updateEditDraft('${kind}', 'expiry', this.value)" ${keys}></div>` : '')
+                + `</div>`
+                + `<div class="item-edit-flags">${check('isAlcohol', '🍺 お酒', 'accent-pink-400')}${check('isPlush', '🧸 大きい商品', 'accent-pink-400')}${check('isJackpot', '👑 あたり商品', 'accent-yellow-400')}</div>`
+                + linkedNote
+                + `<div class="item-edit-actions"><button type="button" class="item-edit-save" onclick="${kind === 'stock' ? 'saveStockEdit()' : 'saveBulkEdit()'}"><i class="fas fa-check mr-1"></i>保存</button>`
+                + `<button type="button" class="item-edit-cancel" onclick="cancelItemEdit()">やめる</button></div>`
+                + `</div>`;
+        }
+
+        // 一覧を描きなおす前に、直している入力欄にカーソルがあれば覚えておき、描きなおしたあとに戻す
+        function rememberEditFocus() {
+            const active = document.activeElement;
+            const id = active?.id;
+            if (!id || !/^(stock|bulk)-edit-/.test(id)) return () => {};
+            const start = active.selectionStart;
+            const end = active.selectionEnd;
+            return () => {
+                const el = document.getElementById(id);
+                if (!el || el === active) return;
+                el.focus();
+                try { if (start != null) el.setSelectionRange(start, end); } catch { /* date など範囲を持たない欄 */ }
+            };
+        }
+
+        function focusEditName(kind) {
+            const input = document.getElementById(`${kind}-edit-name`);
+            input?.focus();
+            try { input?.setSelectionRange(input.value.length, input.value.length); } catch { /* なにもしない */ }
+        }
+
+        function updateEditDraft(kind, field, value) {
+            const draft = kind === 'stock' ? editingStock : editingBulk;
+            if (draft) draft[field] = value;
+        }
+
+        function handleEditKey(event, kind) {
+            if (event.isComposing) return;
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                if (kind === 'stock') saveStockEdit();
+                else saveBulkEdit();
+            } else if (event.key === 'Escape') {
+                event.preventDefault();
+                cancelItemEdit();
+            }
+        }
+
+        function startStockEdit(id) {
+            const lot = findStock(id);
+            if (!lot) return;
+            editingBulk = null;
+            editingStock = { id, name: lot.name, expiry: lot.expiry, isAlcohol: lot.isAlcohol, isPlush: lot.isPlush, isJackpot: lot.isJackpot };
+            updateBulkList();
+            focusEditName('stock');
+        }
+
+        function startBulkEdit(index) {
+            const item = bulkItems[index];
+            if (!item) return;
+            const lot = findStock(item.stockId);
+            editingStock = null;
+            editingBulk = { item, name: item.name, expiry: lot?.expiry || '', isAlcohol: Boolean(item.isAlcohol), isPlush: Boolean(item.isPlush), isJackpot: Boolean(item.isJackpot) };
+            updateBulkList();
+            focusEditName('bulk');
+        }
+
+        function cancelItemEdit() {
+            editingStock = null;
+            editingBulk = null;
+            updateBulkList();
+        }
+
+        // 名前を変えたら、写真も新しい名前に付ける（写真は商品名ごとに持っているため）
+        function carryPhotoToNewName(oldName, newName) {
+            if (photoKey(oldName) === photoKey(newName)) return;
+            const photo = photoFor(oldName);
+            if (photo && !photoFor(newName)) storePhoto(newName, photo);
+        }
+
+        // 在庫1行と、そこからおみやげリストに入れた分を、同じ内容に直す
+        function applyStockFields(lot, fields) {
+            carryPhotoToNewName(lot.name, fields.name);
+            Object.assign(lot, fields);
+            bulkItems.forEach(item => {
+                if (item.stockId !== lot.id) return;
+                item.name = fields.name;
+                item.isAlcohol = fields.isAlcohol;
+                item.isPlush = fields.isPlush;
+                item.isJackpot = fields.isJackpot;
+            });
+        }
+
+        function readEditDraft(kind, draft) {
+            const name = String(draft.name ?? '').trim();
+            if (!name) {
+                focusEditName(kind);
+                setMascotSpeech('商品名を入れてね！');
+                return null;
+            }
+            return {
+                name,
+                expiry: /^\d{4}-\d{2}-\d{2}$/.test(draft.expiry) ? draft.expiry : '',
+                isAlcohol: Boolean(draft.isAlcohol), isPlush: Boolean(draft.isPlush), isJackpot: Boolean(draft.isJackpot)
+            };
+        }
+
+        function saveStockEdit() {
+            if (!editingStock) return;
+            const lot = findStock(editingStock.id);
+            if (!lot) { cancelItemEdit(); return; }
+            const fields = readEditDraft('stock', editingStock);
+            if (!fields) return;
+            applyStockFields(lot, fields);
+            editingStock = null;
+            saveStock();
+            updateBulkList();
+            saveAppState();
+            setMascotSpeech(`「${shortLabel(fields.name)}」なおしたよ！ ✏️`);
+        }
+
+        function saveBulkEdit() {
+            if (!editingBulk) return;
+            const item = editingBulk.item;
+            if (!bulkItems.includes(item)) { cancelItemEdit(); return; }
+            const fields = readEditDraft('bulk', editingBulk);
+            if (!fields) return;
+            const lot = findStock(item.stockId);
+            if (lot) {
+                // 在庫から入れた商品は、在庫のほうも同じ内容に直す
+                applyStockFields(lot, fields);
+                saveStock();
+            } else {
+                carryPhotoToNewName(item.name, fields.name);
+                item.name = fields.name;
+                item.isAlcohol = fields.isAlcohol;
+                item.isPlush = fields.isPlush;
+                item.isJackpot = fields.isJackpot;
+            }
+            editingBulk = null;
+            updateBulkList();
+            saveAppState();
+            setMascotSpeech(`「${shortLabel(fields.name)}」なおしたよ！ ✏️`);
+        }
+
         // 在庫からおみやげリストへ入れる。入れた数を返す
         function addStockToList(id, amount = 1, options = {}) {
             const lot = findStock(id);
@@ -3780,9 +3988,17 @@
                 list.innerHTML = `<li class="text-center py-6 flex flex-col items-center font-bold"><span class="text-4xl mb-2">📦</span><span class="text-slate-500">写真と賞味期限をつけて、在庫を入れてね</span></li>`;
                 return;
             }
+            const restoreFocus = rememberEditFocus();
             list.innerHTML = sortedStock().map(lot => {
                 const info = expiryInfo(lot.expiry);
                 const photo = photoFor(lot.name);
+                if (editingStock?.id === lot.id) {
+                    const editKinds = kindsOfItem(lot);
+                    const icon = lot.isJackpot ? '👑' : (editKinds.length ? CHALLENGE_KINDS[editKinds[0]].icon : '🎁');
+                    return `<li class="stock-row item-row-editing flex items-start gap-3 bg-white px-3 py-3 rounded-2xl border-2 border-pink-100 shadow-sm">`
+                        + `<label for="stock-photo-input" class="stock-thumb" role="button" tabindex="0" onclick="choosePhotoFor('${lot.id}')" onkeydown="openFilePickerByKey(event, 'stock-photo-input', '${lot.id}')" aria-label="写真をえらぶ">${photo ? `<img class="prize-thumb" src="${photo}" alt="">` : icon}<span class="stock-thumb-cam"><i class="fas fa-camera"></i></span></label>`
+                        + `<div class="min-w-0 flex-1">${itemEditFormHtml('stock', editingStock, true)}</div></li>`;
+                }
                 const kinds = kindsOfItem(lot);
                 const icon = lot.isJackpot ? '👑' : (kinds.length ? CHALLENGE_KINDS[kinds[0]].icon : '🎁');
                 const reserved = reservedCount(lot.id);
@@ -3799,8 +4015,10 @@
                     + `<span class="text-slate-600 text-xs font-black bg-yellow-100/80 px-3 py-1 rounded-full border border-yellow-100 whitespace-nowrap">在庫 ${lot.count}</span>`
                     + `<button onclick="changeStockCount('${lot.id}', 1)" ${lot.count >= MAX_PRIZE_COUNT ? 'disabled' : ''} class="bulk-count-btn w-7 h-7 rounded-full bg-pink-500 text-white border border-pink-500 font-black text-base flex items-center justify-center" aria-label="${name}の在庫を増やす">+</button></span>`
                     + `<button type="button" class="stock-to-list" onclick="addStockToList('${lot.id}')" ${reserved >= lot.count ? 'disabled' : ''}>＋リストへ${reserved ? `（${reserved}こ入れた）` : ''}</button></div></div>`
-                    + `<button onclick="removeStockItem('${lot.id}')" class="text-pink-500 hover:text-pink-600 w-8 h-8 flex items-center justify-center rounded-xl hover:bg-pink-50 transition flex-shrink-0" aria-label="${name}を在庫から消す"><i class="fas fa-times"></i></button></li>`;
+                    + `<div class="flex flex-col sm:flex-row items-center gap-1 flex-shrink-0"><button onclick="startStockEdit('${lot.id}')" class="item-edit-btn w-8 h-8 flex items-center justify-center rounded-xl transition" aria-label="${name}を直す"><i class="fas fa-pen"></i></button>`
+                    + `<button onclick="removeStockItem('${lot.id}')" class="text-pink-500 hover:text-pink-600 w-8 h-8 flex items-center justify-center rounded-xl hover:bg-pink-50 transition flex-shrink-0" aria-label="${name}を在庫から消す"><i class="fas fa-times"></i></button></div></li>`;
             }).join('');
+            restoreFocus();
         }
 
         // ---- 配り終わったら在庫から引く ----
@@ -4406,20 +4624,21 @@
             const generation = gameGeneration;
             const animation = { startIndex: pathData.startIndex, progress: 0 };
             activeAnimation = animation;
-            let startTime = performance.now();
+            let lastTime = performance.now();
             let jackpotCuePending = bundleHasJackpot(resultBundles[pathData.endIndex]);
-            const duration = animationDuration;
 
+            // はやさは途中で変えられるので、毎フレームそのときの速さで進めた分を足していく
             function loop(now) {
                 if (generation !== gameGeneration) return;
-                animation.progress = Math.min(1, (now - startTime) / duration);
+                animation.progress = Math.min(1, animation.progress + Math.max(0, now - lastTime) / animationDuration);
+                lastTime = now;
                 if (jackpotCuePending && animation.progress >= 0.7) {
                     jackpotCuePending = false;
                     animation.progress = 0.7;
                     drawBoard();
                     playJackpotIntro(() => {
                         if (generation !== gameGeneration) return;
-                        startTime = performance.now() - 0.7 * duration;
+                        lastTime = performance.now();
                         animationFrame = requestAnimationFrame(loop);
                     });
                     return;
