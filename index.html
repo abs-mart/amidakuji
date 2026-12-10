@@ -1555,6 +1555,9 @@
         #alcohol-modal > div { max-height: calc(100dvh - 40px); overflow-y: auto; }
         #summary-modal > div { max-height: calc(100dvh - 40px); }
         #summary-list { overflow-wrap: anywhere; }
+        /* 結果の帯: 英字が続く長い商品名も、帯の幅で折り返す */
+        #result-text { overflow-wrap: anywhere; line-break: strict; }
+        #result-text > * { max-width: 100%; min-width: 0; }
         .ipad-mode .view-switch { position: sticky; top: max(8px, env(safe-area-inset-top)); }
         /* 抽選中は盤面を大きく見せたいので、表示切り替えは上に貼りつけない */
         .ipad-mode.is-playing .view-switch { position: relative; top: auto; }
@@ -2645,6 +2648,51 @@
                 [arr[i], arr[j]] = [arr[j], arr[i]];
             }
             return arr;
+        }
+
+        // 結果の箱に商品名を収める。実際の文字の幅を測り、大きい字から順に、箱の高さに入る行数（4行まで）で折り返して試す。
+        // いちばん小さい字でも入らないときは、最後の行を「…」で切る
+        const LABEL_NO_LINE_START = /[ーぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ、。，．・：；！？!?）」』】〉》\])}]/;
+        function wrapLabel(ctx, chars, maxW) {
+            const lines = [];
+            let i = 0;
+            while (i < chars.length) {
+                let cut = i;
+                while (cut < chars.length && ctx.measureText(chars.slice(i, cut + 1).join('')).width <= maxW) cut += 1;
+                if (cut === i) cut = i + 1; // 1文字も入らないときも1文字は置く
+                // 次の行の頭に「ー」や小さい字、句読点が来ないように、1文字前で折る
+                while (cut - i > 1 && cut < chars.length && LABEL_NO_LINE_START.test(chars[cut])) cut -= 1;
+                lines.push(chars.slice(i, cut).join('').trim());
+                i = cut;
+                while (i < chars.length && chars[i] === ' ') i += 1;
+            }
+            return lines;
+        }
+
+        function drawFittedBoxLabel(ctx, text, cx, cy, maxW, maxH, maxFont) {
+            const chars = Array.from(text);
+            const minFont = Math.min(maxFont, 11);
+            const setFont = size => { ctx.font = `900 ${size}px "M PLUS Rounded 1c"`; };
+            const drawLines = (lines, size) => {
+                const lineH = size * 1.2;
+                lines.forEach((line, n) => ctx.fillText(line, cx, cy + (n - (lines.length - 1) / 2) * lineH));
+            };
+            for (let size = maxFont; size >= minFont; size -= 1) {
+                setFont(size);
+                const maxLines = Math.max(1, Math.min(4, Math.floor(maxH / (size * 1.2))));
+                const lines = wrapLabel(ctx, chars, maxW);
+                if (lines.length <= maxLines && lines.every(line => ctx.measureText(line).width <= maxW)) {
+                    drawLines(lines, size);
+                    return;
+                }
+            }
+            setFont(minFont);
+            const maxLines = Math.max(1, Math.min(4, Math.floor(maxH / (minFont * 1.2))));
+            const lines = wrapLabel(ctx, chars, maxW).slice(0, maxLines);
+            let last = Array.from(lines[lines.length - 1]);
+            while (last.length && ctx.measureText(last.join('') + '…').width > maxW) last.pop();
+            lines[lines.length - 1] = last.join('') + '…';
+            drawLines(lines, minFont);
         }
 
         function drawRoundRect(ctx, x, y, w, h, r) {
@@ -4549,12 +4597,7 @@
                 if (isRevealed) {
                     ctx.fillStyle = isJackpotBox ? '#c98a00' : '#c21d33';
                     const result = getCanvasResultLabel(resultBundles[i]);
-                    let resFontSize = Math.min(18, boxW / 3.5);
-                    ctx.font = `900 ${resFontSize}px "M PLUS Rounded 1c"`;
-                    
-                    const maxChars = Math.floor(boxW / resFontSize);
-                    const displayResult = result.length > maxChars ? result.substring(0, maxChars) + '..' : result;
-                    ctx.fillText(displayResult, x, boxY + boxH/2);
+                    drawFittedBoxLabel(ctx, result, x, boxY + boxH / 2, boxW - 12, boxH - 12, Math.min(18, boxW / 3.5));
                 } else {
                     // まだ開いていない箱はプレゼント
                     ctx.font = `${Math.min(32, boxW / 1.6)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;

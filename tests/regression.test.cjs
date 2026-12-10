@@ -15,7 +15,7 @@ function app() {
     const tasks = new Map();
     let now = 0;
     let nextId = 0;
-    const drawing = new Proxy({}, { get: (obj, key) => obj[key] || (() => {}) });
+    const drawing = new Proxy({ measureText: text => ({ width: Array.from(String(text)).length * 12 }) }, { get: (obj, key) => obj[key] || (() => {}) });
     function element(id) {
         if (!elements.has(id)) {
             const classes = new Set(['game-panel', 'summary-modal', 'alcohol-modal', 'jackpot-layer', 'jackpot-sleigh'].includes(id) ? ['hidden'] : []);
@@ -405,4 +405,24 @@ test('speed can be changed while a line is moving and continues from the same sp
     a.advance(600);
     assert.equal(a.run('activeAnimation'), null, 'the rest finishes at the fast speed (0.5 × 1200ms)');
     assert.equal(a.run('revealedResults.filter(Boolean).length'), 1);
+});
+
+test('result box labels are measured so long names shrink, wrap to two lines, then end with …', () => {
+    const a = app();
+    const lines = JSON.parse(a.run(`(() => {
+        const runs = [];
+        for (const text of ['お茶', 'プレミアムロールケーキ', '🍺 クラフトビール飲み比べセット', 'ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOP']) {
+            const drawn = [];
+            let size = 0;
+            const ctx = { set font(value) { size = Number(value.match(/(\\d+(?:\\.\\d+)?)px/)[1]); },
+                measureText: t => ({ width: Array.from(t).length * size }), fillText: t => drawn.push([t, Array.from(t).length * size]) };
+            drawFittedBoxLabel(ctx, text, 0, 0, 100, 60, 18);
+            runs.push(drawn);
+        }
+        return JSON.stringify(runs);
+    })()`));
+    assert.deepEqual(lines[0].map(l => l[0]), ['お茶'], 'short names stay on one line');
+    lines.forEach(run => run.forEach(([text, width]) => assert.ok(width <= 100, `「${text}」 is ${width}px wide`)));
+    assert.equal(lines[1].map(l => l[0]).join(''), 'プレミアムロールケーキ', 'a long name is shown whole when it fits on two lines');
+    assert.ok(lines[3].at(-1)[0].endsWith('…'), 'a name too long for two lines ends with …');
 });
