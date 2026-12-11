@@ -1263,7 +1263,23 @@
             position: relative; width: 56px; height: 56px; flex-shrink: 0; border-radius: 14px; overflow: hidden;
             border: 1px solid #ffd6e7; background: #fff0f6; display: flex; align-items: center; justify-content: center; font-size: 1.4rem;
         }
-        .stock-thumb .stock-thumb-cam {
+        /* おみやげリストとラインナップの写真ボタン（在庫に無いおみやげにも商品名で写真を付けられる） */
+        .list-thumb { position: relative; cursor: pointer; }
+        .list-thumb:focus-visible, #lineup-text .lineup-item:focus-visible { outline: 3px solid #2ec4c6; outline-offset: 3px; }
+        #lineup-text .lineup-item {
+            display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; vertical-align: middle;
+            padding: 0.15rem 0.6rem 0.15rem 0.2rem; border-radius: 999px; cursor: pointer; max-width: 100%;
+        }
+        #lineup-text .lineup-item:hover { background: rgba(15, 23, 42, 0.05); }
+        #lineup-text .lineup-item > span:last-child { overflow-wrap: anywhere; }
+        #lineup-text .lineup-thumb {
+            width: 2em; height: 2em; border-radius: 0.55rem; overflow: hidden; flex-shrink: 0; background: #fff;
+            display: inline-flex; align-items: center; justify-content: center; border: 2px dashed #cbd5e1; color: #64748b;
+        }
+        #lineup-text .lineup-thumb i { font-size: 0.8em; }
+        #lineup-text .lineup-thumb.has-photo { border: 1px solid #e2e8f0; }
+        #lineup-text .lineup-plus { margin: 0 0.15rem; color: #94a3b8; }
+        .stock-thumb .stock-thumb-cam, .list-thumb .stock-thumb-cam {
             position: absolute; right: 2px; bottom: 2px; width: 20px; height: 20px; border-radius: 50%;
             background: rgba(17, 17, 17, 0.72); color: #fff; font-size: 0.6rem; display: flex; align-items: center; justify-content: center;
         }
@@ -1315,6 +1331,9 @@
         </div>
 
         <!-- 設定エリア -->
+        <!-- 写真をえらぶ入力。在庫・おみやげリスト・くじの画面のラインナップで共有するので、隠れるパネルの外に置く -->
+        <input type="file" id="stock-photo-input" accept="image/*" class="file-input-hidden" tabindex="-1" aria-hidden="true" onchange="handleStockPhotoInput(this)">
+
         <div id="setup-panel" class="pop-card p-5 md:p-9 animate-fade-in">
             <!-- 角だけステッカー（入力エリアから離す） -->
 
@@ -1405,7 +1424,6 @@
 
                     <p id="stock-storage-note" class="text-xs text-slate-400 font-bold mt-2 text-center">在庫と写真はこの端末だけに保存されます。ホーム画面に追加して開くと消えにくくなります</p>
                 </div>
-                <input type="file" id="stock-photo-input" accept="image/*" class="file-input-hidden" tabindex="-1" aria-hidden="true" onchange="handleStockPhotoInput(this)">
             </details>
 
             <!-- 中段：商品設定 -->
@@ -1881,8 +1899,22 @@
 
         function updateLineup() {
             const allPrizes = [...resultBundles.flat(), ...declinedBundles.flat()];
-            document.getElementById('lineup-text').textContent = allPrizes.length
-                ? formatPrizeBundle(allPrizes) : '（まだ空っぽ…？ 🤔）';
+            const el = document.getElementById('lineup-text');
+            if (!allPrizes.length) {
+                lineupNames = [];
+                el.textContent = '（まだ空っぽ…？ 🤔）';
+                return;
+            }
+            // おみやげごとに写真ボタンにして、くじの途中でも写真を付けられるようにする
+            const items = groupBundleItems(allPrizes);
+            lineupNames = items.map(item => item.name);
+            el.innerHTML = items.map((item, i) => {
+                const photo = photoFor(item.name);
+                const label = `${challengeMark(item)}${item.name}${item.count > 1 ? `×${item.count}` : ''}`;
+                return `<label class="lineup-item" ${namePhotoButtonAttrs(`choosePhotoForLineup(${i})`, item.name)}>`
+                    + `<span class="lineup-thumb${photo ? ' has-photo' : ''}">${photo ? `<img class="prize-thumb" src="${photo}" alt="">` : '<i class="fas fa-camera"></i>'}</span>`
+                    + `<span>${escapeHtml(label)}</span></label>`;
+            }).join('<span class="lineup-plus">+</span>');
         }
 
         function updateDistributionControls() {
@@ -2459,7 +2491,7 @@
                 const expiry = lot ? expiryInfo(lot.expiry) : null;
                 const expiryBadge = expiry && expiry.level !== 'none' ? `<span class="expiry-badge expiry-${expiry.level} mt-2 ml-1">${expiry.level === 'expired' ? '⚠ ' : ''}${expiry.label}</span>` : '';
                 const maxCount = bulkItemMax(item);
-                li.innerHTML = `<div class="flex items-center gap-3 min-w-0 flex-1"><span class="w-12 h-12 rounded-2xl bg-pink-50 border border-pink-100 flex items-center justify-center text-lg shadow-sm flex-shrink-0 overflow-hidden">${photo ? `<img class="prize-thumb" src="${photo}" alt="">` : itemIcon}</span><div class="min-w-0 flex-1"><span class="font-bold text-slate-700 text-base md:text-lg break-all block">${escapeHtml(item.name)}</span><span class="inline-flex items-center gap-1 mt-2 align-middle"><button onclick="changeBulkItemCount(${index}, -1)" ${item.count <= 1 ? 'disabled' : ''} class="bulk-count-btn w-7 h-7 rounded-full bg-white text-pink-500 border border-pink-200 font-black text-base flex items-center justify-center" aria-label="${escapeHtml(item.name)}の個数を減らす">-</button><span class="text-slate-600 text-xs font-black bg-yellow-100/80 px-3 py-1 rounded-full border border-yellow-100 inline-block whitespace-nowrap" aria-live="polite">× ${item.count}</span><button onclick="changeBulkItemCount(${index}, 1)" ${item.count >= maxCount ? 'disabled' : ''} class="bulk-count-btn w-7 h-7 rounded-full bg-pink-500 text-white border border-pink-500 font-black text-base flex items-center justify-center" aria-label="${escapeHtml(item.name)}の個数を増やす">+</button></span>${expiryBadge}${jackpotBadge}${alcoholBadge}</div></div><button onclick="removeBulkItem(${index})" class="text-pink-500 hover:text-pink-600 w-8 h-8 flex items-center justify-center rounded-xl hover:bg-pink-50 transition flex-shrink-0" aria-label="商品を削除"><i class="fas fa-times"></i></button>`;
+                li.innerHTML = `<div class="flex items-center gap-3 min-w-0 flex-1"><label class="list-thumb w-12 h-12 rounded-2xl bg-pink-50 border border-pink-100 flex items-center justify-center text-lg shadow-sm flex-shrink-0 overflow-hidden" ${namePhotoButtonAttrs(`choosePhotoForBulk(${index})`, item.name)}>${photo ? `<img class="prize-thumb" src="${photo}" alt="">` : itemIcon}<span class="stock-thumb-cam"><i class="fas fa-camera"></i></span></label><div class="min-w-0 flex-1"><span class="font-bold text-slate-700 text-base md:text-lg break-all block">${escapeHtml(item.name)}</span><span class="inline-flex items-center gap-1 mt-2 align-middle"><button onclick="changeBulkItemCount(${index}, -1)" ${item.count <= 1 ? 'disabled' : ''} class="bulk-count-btn w-7 h-7 rounded-full bg-white text-pink-500 border border-pink-200 font-black text-base flex items-center justify-center" aria-label="${escapeHtml(item.name)}の個数を減らす">-</button><span class="text-slate-600 text-xs font-black bg-yellow-100/80 px-3 py-1 rounded-full border border-yellow-100 inline-block whitespace-nowrap" aria-live="polite">× ${item.count}</span><button onclick="changeBulkItemCount(${index}, 1)" ${item.count >= maxCount ? 'disabled' : ''} class="bulk-count-btn w-7 h-7 rounded-full bg-pink-500 text-white border border-pink-500 font-black text-base flex items-center justify-center" aria-label="${escapeHtml(item.name)}の個数を増やす">+</button></span>${expiryBadge}${jackpotBadge}${alcoholBadge}</div></div><button onclick="removeBulkItem(${index})" class="text-pink-500 hover:text-pink-600 w-8 h-8 flex items-center justify-center rounded-xl hover:bg-pink-50 transition flex-shrink-0" aria-label="商品を削除"><i class="fas fa-times"></i></button>`;
                 listEl.appendChild(li);
             });
             updatePrizePreview();
@@ -2478,6 +2510,9 @@
         const stockPhotos = new Map();
         let pendingStockPhoto = null;
         let photoTargetId = null;
+        // 在庫ではなく商品名に写真を付けるとき（おみやげリスト・ラインナップから）
+        let photoTargetName = null;
+        let lineupNames = [];
         // 写真の縮小中に「在庫に入れる」を押したとき、その写真が次の商品に付かないようにする
         let photoPickSeq = 0;
         // 1回の抽選で配った分を在庫から引いたか: pending=まだ / applied=引いた / undone=とりけした
@@ -2681,6 +2716,26 @@
         // ここでは「どの写真として使うか」だけを覚える。id なし=登録フォームの写真 / id あり=登録済み在庫の写真を撮りなおす
         function choosePhotoFor(id) {
             photoTargetId = id;
+            photoTargetName = null;
+        }
+
+        // おみやげリスト・くじの画面のラインナップから: 在庫に入っていなくても、商品名に写真を付ける
+        function choosePhotoForName(name) {
+            photoTargetId = null;
+            photoTargetName = photoKey(name) || null;
+        }
+
+        function choosePhotoForBulk(index) {
+            choosePhotoForName(bulkItems[index]?.name);
+        }
+
+        function choosePhotoForLineup(index) {
+            choosePhotoForName(lineupNames[index]);
+        }
+
+        // 商品名の写真ボタンの属性（label なのでキーボードの Enter/スペースは openFilePickerByKey でひらく）
+        function namePhotoButtonAttrs(call, name) {
+            return `for="stock-photo-input" role="button" tabindex="0" onclick="${call}" onkeydown="if (event.key === 'Enter' || event.key === ' ') ${call}; openFilePickerByKey(event, 'stock-photo-input')" aria-label="${escapeHtml(name)}の写真をえらぶ"`;
         }
 
         // label はキーボードでは押せないので、Enter/スペースのときだけファイル選択をひらく
@@ -2694,7 +2749,9 @@
         async function handleStockPhotoInput(input) {
             const file = input.files?.[0];
             const targetId = photoTargetId;
+            const targetName = photoTargetName;
             photoTargetId = null;
+            photoTargetName = null;
             input.value = '';
             if (!file) return;
             const seq = ++photoPickSeq;
@@ -2706,6 +2763,15 @@
                 return;
             }
             if (seq !== photoPickSeq) return;
+            if (targetName) {
+                await storePhoto(targetName, dataUrl);
+                updateBulkList();
+                updateLineup();
+                updateStockPhotoButton();
+                const playing = !document.getElementById('game-panel').classList.contains('hidden');
+                (playing ? setGameMascotSpeech : setMascotSpeech)('写真つけたよ！ 📸');
+                return;
+            }
             if (targetId) {
                 const lot = findStock(targetId);
                 if (!lot) return;
