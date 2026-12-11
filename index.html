@@ -3123,8 +3123,8 @@
             bulkItems.push(item);
             nameInput.value = '';
             countInput.value = 1;
-            nameInput.focus();
             updateBulkList();
+            focusAfterAdd(nameInput);
             const shortName = name.length > 8 ? `${name.slice(0, 8)}…` : name;
             setMascotSpeech(`「${shortName}」ついか！ ✨`);
             setRightMascotSpeech(Math.random() < 0.5 ? 'それ ほしい〜！ 🎃' : 'えっ それ いいな…！');
@@ -3747,7 +3747,19 @@
             saveStock();
             updateBulkList();
             updateStockPhotoButton();
+            focusAfterAdd(null);
             setMascotSpeech(`「${shortLabel(name)}」在庫に入れたよ！ 📦`);
+        }
+
+        // 追加したあとの入力欄。パソコンは続けて打てるように入力欄へ戻す。
+        // スマホ・タブレットはキーボードを閉じる（iPhone では、ボタンを押してキーボードが閉じかけたところで
+        // 入力欄に戻すと、点滅するカーソルが入力欄の枠の外にずれて出る）
+        function focusAfterAdd(input) {
+            if (window.matchMedia?.('(pointer: coarse)').matches) {
+                document.activeElement?.blur?.();
+                return;
+            }
+            input?.focus();
         }
 
         function changeStockCount(id, delta) {
