@@ -1187,7 +1187,30 @@
         #alcohol-modal > div { max-height: calc(100dvh - 40px); overflow-y: auto; }
         #summary-modal > div { max-height: calc(100dvh - 40px); }
         #summary-list { overflow-wrap: anywhere; }
+        /* 結果の帯: 英字が続く長い商品名も、帯の幅で折り返す */
+        #result-text { overflow-wrap: anywhere; line-break: strict; }
+        #result-text > * { max-width: 100%; min-width: 0; }
         .ipad-mode .view-switch { position: sticky; top: max(8px, env(safe-area-inset-top)); }
+        /* 抽選中は盤面を大きく見せたいので、表示切り替えは上に貼りつけない */
+        .ipad-mode.is-playing .view-switch { position: relative; top: auto; }
+
+        /* ---- iPad横向き（くじを引く本番の向き）: 結果欄は1行の帯、下のバーは細め、盤面を最大に ---- */
+        @media (orientation: landscape) {
+            body.ipad-mode #result-message { padding: 12px 20px 10px; }
+            .ipad-mode #result-text {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: center;
+                column-gap: 18px;
+                row-gap: 2px;
+            }
+            .ipad-mode #result-text > * { margin: 0 !important; }
+            .ipad-mode #result-text > div:nth-child(2) { font-size: 1.15rem; }
+            .ipad-mode #result-text > div:nth-child(2) .text-3xl { font-size: 1.6rem; line-height: 1.2; }
+            .ipad-mode #result-text > div:nth-child(3) { font-size: 1.9rem; line-height: 1.2; }
+            .ipad-mode .game-controls { padding: 8px 14px; }
+        }
         .ipad-mode .game-controls { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 25; }
         .ipad-mode #game-panel, .ipad-mode #result-message { scroll-margin-top: 88px; }
         .ipad-mode button:not(.participant-button), .ipad-mode .persist-clear,
@@ -1226,6 +1249,36 @@
             body, body::before, .setup-mascot, .hero-logo-wrap { animation: none; }
         }
         /* ===================== おみやげの在庫（賞味期限・写真） ===================== */
+        /* 抽選画面のはやさ切り替え（1つのわくに3つ並べる） */
+        .game-speed { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border: 2px solid #111; border-radius: 16px; background: #fff; }
+        .game-speed-label { font-size: 0.75rem; font-weight: 900; color: #64748b; padding: 0 6px 0 4px; white-space: nowrap; }
+        .game-speed-label-text { margin-left: 4px; }
+        .game-speed-btn { font-size: 0.8rem; font-weight: 900; padding: 6px 10px; border-radius: 12px; color: #64748b; background: transparent; white-space: nowrap; transition: background-color 0.15s ease, color 0.15s ease; }
+        .game-speed-btn.is-active { background: #ec4899; color: #fff; }
+        .game-speed-btn:focus-visible { outline: 3px solid #2ec4c6; outline-offset: 2px; }
+        /* iPad表示: 下のバーが高くならないように、わくの内側の余白をなくし、ボタンの高さを44pxにする */
+        .ipad-mode .game-speed { padding: 0 2px; gap: 2px; }
+        .ipad-mode .game-speed .game-speed-btn { font-size: 0.9rem; padding: 0 10px; min-height: 44px; min-width: 0; }
+        .ipad-mode .game-speed-label-text { display: none; }
+        /* iPad横向きの幅: 抽選中に押しやすいように、ほかのボタンと同じ48pxにして間をあけ、「はやさ」の文字も出す。
+           わくは外側の線（box-shadow）にして、下のバーの高さは変えない */
+        @media (min-width: 961px) {
+            .ipad-mode .game-speed { border: 0; box-shadow: 0 0 0 2px #111; padding: 0 3px; gap: 4px; }
+            .ipad-mode .game-speed .game-speed-btn { min-height: 48px; padding: 0 8px; font-size: 0.9rem; }
+            .ipad-mode .game-speed-label { padding: 0 2px 0 5px; font-size: 0.85rem; color: #334155; }
+            .ipad-mode .game-speed-label .fa-gauge { display: none; }
+            .ipad-mode .game-speed-label-text { display: inline; margin-left: 0; }
+        }
+        /* iPad縦向きの幅: 1段に入らないので、はやさは下のバーの2段目のまん中に置く（キャラとボタンが重ならないように） */
+        @media (max-width: 960px) {
+            .ipad-mode .game-controls::after { content: ''; order: 9; flex-basis: 100%; height: 0; }
+            .ipad-mode .game-speed { order: 10; margin: 0 auto; }
+        }
+        @media (max-width: 640px) {
+            .game-controls .game-speed { order: 10; margin: 0 auto; gap: 2px; }
+            .game-controls .game-speed-btn { padding: 6px 7px; }
+            .game-speed-label-text { display: none; }
+        }
         .stock-panel > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
         .stock-panel > summary::-webkit-details-marker { display: none; }
         .stock-panel .stock-chevron { margin-left: auto; color: #ff2d7a; transition: transform 0.2s ease; }
@@ -1293,6 +1346,26 @@
         .stock-to-list { font-size: 0.75rem; font-weight: 900; padding: 0.3rem 0.7rem; border-radius: 999px; background: #111; color: #f5c518; white-space: nowrap; }
         .stock-to-list:disabled { opacity: 0.35; cursor: not-allowed; }
         .stock-fill-btn { width: 100%; }
+        /* 登録したあとに直す（在庫・おみやげリストの鉛筆ボタン） */
+        .item-edit-btn { color: #64748b; }
+        .item-edit-btn:hover { color: #db2777; background: #fdf2f8; }
+        .item-edit { display: grid; gap: 0.6rem; }
+        .item-edit-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+        @media (min-width: 640px) { .item-edit-fields.has-expiry { grid-template-columns: minmax(0, 1fr) 160px; } }
+        .item-edit-label { font-size: 0.72rem; font-weight: 900; color: #64748b; margin-left: 0.25rem; }
+        .item-edit input[type="text"], .item-edit input[type="date"] {
+            width: 100%; border: 2px solid #e2e8f0; border-radius: 0.9rem; padding: 0.55rem 0.8rem; font-weight: 700; background: #fff; color: #334155;
+        }
+        .item-edit input:focus { outline: none; border-color: rgba(255, 79, 163, 0.5); box-shadow: 0 0 0 4px rgba(255, 79, 163, 0.12); }
+        .item-edit-flags { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; }
+        .item-edit-flags label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; font-weight: 900; color: #475569; cursor: pointer; }
+        .item-edit-note { font-size: 0.72rem; font-weight: 700; color: #64748b; }
+        .item-edit-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+        .item-edit-save { font-size: 0.85rem; font-weight: 900; padding: 0.5rem 1.1rem; border-radius: 999px; background: #db2777; color: #fff; border: 2px solid #111; }
+        .item-edit-cancel { font-size: 0.85rem; font-weight: 900; padding: 0.5rem 1.1rem; border-radius: 999px; background: #fff; color: #475569; border: 2px solid #cbd5e1; }
+        .item-row-editing { border-color: #f9a8d4 !important; background: #fff5fa !important; }
+        /* スマホ幅: 直している間は写真の枠を隠して、入力欄を横いっぱいに使う（写真はふだんの行から撮りなおせる） */
+        @media (max-width: 639px) { .item-row-editing .stock-thumb { display: none; } }
         /* みんなの在庫（Googleログインで共有） */
         .stock-cloud { border: 2px dashed #ffb3d1; background: #fff5fa; border-radius: 1rem; padding: 0.75rem 0.9rem; }
         .stock-cloud.is-member { border-style: solid; border-color: #a7f3d0; background: #ecfdf5; }
@@ -1609,6 +1682,13 @@
                 <button onclick="resetView()" class="text-pink-500 hover:text-pink-600 font-black px-3 py-2 btn-pop bg-white">
                     <i class="fas fa-chevron-left mr-1"></i> もどる
                 </button>
+                <!-- はやさ: 線が進んでいる途中でも、その位置から新しい速さになる -->
+                <div class="game-speed" role="group" aria-label="はやさ">
+                    <span class="game-speed-label"><i class="fas fa-gauge text-pink-500" aria-hidden="true"></i><span class="game-speed-label-text">はやさ</span></span>
+                    <button type="button" onclick="setSpeed('slow')" id="game-speed-slow" class="game-speed-btn" aria-pressed="false">のろのろ</button>
+                    <button type="button" onclick="setSpeed('normal')" id="game-speed-normal" class="game-speed-btn is-active" aria-pressed="true">ふつう</button>
+                    <button type="button" onclick="setSpeed('fast')" id="game-speed-fast" class="game-speed-btn" aria-pressed="false">ばくばく</button>
+                </div>
                 <div class="flex gap-3">
                      <button onclick="resetPaths()" class="px-5 py-2 bg-white text-slate-500 font-black hover:bg-slate-50 transition btn-pop text-sm">
                         <i class="fas fa-undo mr-1"></i> もういっかい
@@ -1702,6 +1782,51 @@
                 [arr[i], arr[j]] = [arr[j], arr[i]];
             }
             return arr;
+        }
+
+        // 結果の箱に商品名を収める。実際の文字の幅を測り、大きい字から順に、箱の高さに入る行数（4行まで）で折り返して試す。
+        // いちばん小さい字でも入らないときは、最後の行を「…」で切る
+        const LABEL_NO_LINE_START = /[ーぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ、。，．・：；！？!?）」』】〉》\])}]/;
+        function wrapLabel(ctx, chars, maxW) {
+            const lines = [];
+            let i = 0;
+            while (i < chars.length) {
+                let cut = i;
+                while (cut < chars.length && ctx.measureText(chars.slice(i, cut + 1).join('')).width <= maxW) cut += 1;
+                if (cut === i) cut = i + 1; // 1文字も入らないときも1文字は置く
+                // 次の行の頭に「ー」や小さい字、句読点が来ないように、1文字前で折る
+                while (cut - i > 1 && cut < chars.length && LABEL_NO_LINE_START.test(chars[cut])) cut -= 1;
+                lines.push(chars.slice(i, cut).join('').trim());
+                i = cut;
+                while (i < chars.length && chars[i] === ' ') i += 1;
+            }
+            return lines;
+        }
+
+        function drawFittedBoxLabel(ctx, text, cx, cy, maxW, maxH, maxFont) {
+            const chars = Array.from(text);
+            const minFont = Math.min(maxFont, 11);
+            const setFont = size => { ctx.font = `900 ${size}px "M PLUS Rounded 1c"`; };
+            const drawLines = (lines, size) => {
+                const lineH = size * 1.2;
+                lines.forEach((line, n) => ctx.fillText(line, cx, cy + (n - (lines.length - 1) / 2) * lineH));
+            };
+            for (let size = maxFont; size >= minFont; size -= 1) {
+                setFont(size);
+                const maxLines = Math.max(1, Math.min(4, Math.floor(maxH / (size * 1.2))));
+                const lines = wrapLabel(ctx, chars, maxW);
+                if (lines.length <= maxLines && lines.every(line => ctx.measureText(line).width <= maxW)) {
+                    drawLines(lines, size);
+                    return;
+                }
+            }
+            setFont(minFont);
+            const maxLines = Math.max(1, Math.min(4, Math.floor(maxH / (minFont * 1.2))));
+            const lines = wrapLabel(ctx, chars, maxW).slice(0, maxLines);
+            let last = Array.from(lines[lines.length - 1]);
+            while (last.length && ctx.measureText(last.join('') + '…').width > maxW) last.pop();
+            lines[lines.length - 1] = last.join('') + '…';
+            drawLines(lines, minFont);
         }
 
         function drawRoundRect(ctx, x, y, w, h, r) {
@@ -1949,6 +2074,9 @@
                     ? 'border-black bg-pink-500 text-white shadow-md'
                     : 'border-neutral-200 bg-white text-neutral-500 hover:bg-neutral-50';
                 btn.className = `${baseClass} ${stateClass}`;
+                const gameBtn = document.getElementById(`game-speed-${speed}`);
+                gameBtn.classList.toggle('is-active', speed === activeSpeed);
+                gameBtn.setAttribute('aria-pressed', String(speed === activeSpeed));
             });
         }
 
@@ -1965,7 +2093,8 @@
                     normal: 'ちょうどいいかも！',
                     fast: 'ばくばくいくぜ！！ ⚡'
                 };
-                setMascotSpeech(tips[next] || tips.normal);
+                if (isGamePanelOpen()) setGameMascotSpeech(tips[next] || tips.normal);
+                else setMascotSpeech(tips[next] || tips.normal);
             }
             saveAppState();
         }
@@ -2135,6 +2264,7 @@
 
             currentCount = 4;
             bulkItems = [];
+            editingBulk = null;
             closeAlcoholModal();
             distributionMode = 'lottery';
             currentSpeed = 'normal';
@@ -2310,7 +2440,8 @@
         const COL_WIDTH = 60; // 1列あたりの理想幅
         const MIN_LOGICAL_WIDTH = 300;
         const HEADER_HEIGHT = 80;
-        const FOOTER_HEIGHT = 130; // 結果ボックスと影のための余白
+        let FOOTER_HEIGHT = 130;
+        let BOX_GAP = 20; // 線の下端から結果ボックスまで
         const PADDING_SIDE = 60;
         
         // 番号まるの塗り（黒×ピンク×金のギャル配色）と、その上の数字色
@@ -2479,8 +2610,15 @@
                 renderStock();
                 return;
             }
+            const restoreFocus = rememberEditFocus();
             bulkItems.forEach((item, index) => {
                 const li = document.createElement('li');
+                if (editingBulk?.item === item) {
+                    li.className = 'item-row-editing bg-white px-4 py-3 rounded-2xl border-2 border-pink-100 shadow-sm';
+                    li.innerHTML = itemEditFormHtml('bulk', editingBulk, Boolean(findStock(item.stockId)));
+                    listEl.appendChild(li);
+                    return;
+                }
                 li.className = 'flex justify-between items-center gap-3 bg-white px-4 py-3 rounded-2xl border-2 border-pink-100 shadow-sm animate-fade-in';
                 const itemKinds = kindsOfItem(item);
                 const alcoholBadge = itemKinds.map(kind => `<span class="${CHALLENGE_KINDS[kind].badgeClass} text-xs font-black px-3 py-1 rounded-full border inline-block mt-2 ml-1">${CHALLENGE_KINDS[kind].badge}</span>`).join('');
@@ -2491,9 +2629,10 @@
                 const expiry = lot ? expiryInfo(lot.expiry) : null;
                 const expiryBadge = expiry && expiry.level !== 'none' ? `<span class="expiry-badge expiry-${expiry.level} mt-2 ml-1">${expiry.level === 'expired' ? '⚠ ' : ''}${expiry.label}</span>` : '';
                 const maxCount = bulkItemMax(item);
-                li.innerHTML = `<div class="flex items-center gap-3 min-w-0 flex-1"><label class="list-thumb w-12 h-12 rounded-2xl bg-pink-50 border border-pink-100 flex items-center justify-center text-lg shadow-sm flex-shrink-0 overflow-hidden" ${namePhotoButtonAttrs(`choosePhotoForBulk(${index})`, item.name)}>${photo ? `<img class="prize-thumb" src="${photo}" alt="">` : itemIcon}<span class="stock-thumb-cam"><i class="fas fa-camera"></i></span></label><div class="min-w-0 flex-1"><span class="font-bold text-slate-700 text-base md:text-lg break-all block">${escapeHtml(item.name)}</span><span class="inline-flex items-center gap-1 mt-2 align-middle"><button onclick="changeBulkItemCount(${index}, -1)" ${item.count <= 1 ? 'disabled' : ''} class="bulk-count-btn w-7 h-7 rounded-full bg-white text-pink-500 border border-pink-200 font-black text-base flex items-center justify-center" aria-label="${escapeHtml(item.name)}の個数を減らす">-</button><span class="text-slate-600 text-xs font-black bg-yellow-100/80 px-3 py-1 rounded-full border border-yellow-100 inline-block whitespace-nowrap" aria-live="polite">× ${item.count}</span><button onclick="changeBulkItemCount(${index}, 1)" ${item.count >= maxCount ? 'disabled' : ''} class="bulk-count-btn w-7 h-7 rounded-full bg-pink-500 text-white border border-pink-500 font-black text-base flex items-center justify-center" aria-label="${escapeHtml(item.name)}の個数を増やす">+</button></span>${expiryBadge}${jackpotBadge}${alcoholBadge}</div></div><button onclick="removeBulkItem(${index})" class="text-pink-500 hover:text-pink-600 w-8 h-8 flex items-center justify-center rounded-xl hover:bg-pink-50 transition flex-shrink-0" aria-label="商品を削除"><i class="fas fa-times"></i></button>`;
+                li.innerHTML = `<div class="flex items-center gap-3 min-w-0 flex-1"><label class="list-thumb w-12 h-12 rounded-2xl bg-pink-50 border border-pink-100 flex items-center justify-center text-lg shadow-sm flex-shrink-0 overflow-hidden" ${namePhotoButtonAttrs(`choosePhotoForBulk(${index})`, item.name)}>${photo ? `<img class="prize-thumb" src="${photo}" alt="">` : itemIcon}<span class="stock-thumb-cam"><i class="fas fa-camera"></i></span></label><div class="min-w-0 flex-1"><span class="font-bold text-slate-700 text-base md:text-lg break-all block">${escapeHtml(item.name)}</span><span class="inline-flex items-center gap-1 mt-2 align-middle"><button onclick="changeBulkItemCount(${index}, -1)" ${item.count <= 1 ? 'disabled' : ''} class="bulk-count-btn w-7 h-7 rounded-full bg-white text-pink-500 border border-pink-200 font-black text-base flex items-center justify-center" aria-label="${escapeHtml(item.name)}の個数を減らす">-</button><span class="text-slate-600 text-xs font-black bg-yellow-100/80 px-3 py-1 rounded-full border border-yellow-100 inline-block whitespace-nowrap" aria-live="polite">× ${item.count}</span><button onclick="changeBulkItemCount(${index}, 1)" ${item.count >= maxCount ? 'disabled' : ''} class="bulk-count-btn w-7 h-7 rounded-full bg-pink-500 text-white border border-pink-500 font-black text-base flex items-center justify-center" aria-label="${escapeHtml(item.name)}の個数を増やす">+</button></span>${expiryBadge}${jackpotBadge}${alcoholBadge}</div></div><div class="flex flex-col sm:flex-row items-center gap-1 flex-shrink-0"><button onclick="startBulkEdit(${index})" class="item-edit-btn w-8 h-8 flex items-center justify-center rounded-xl transition" aria-label="${escapeHtml(item.name)}を直す"><i class="fas fa-pen"></i></button><button onclick="removeBulkItem(${index})" class="text-pink-500 hover:text-pink-600 w-8 h-8 flex items-center justify-center rounded-xl hover:bg-pink-50 transition flex-shrink-0" aria-label="商品を削除"><i class="fas fa-times"></i></button></div>`;
                 listEl.appendChild(li);
             });
+            restoreFocus();
             updatePrizePreview();
             renderStock();
         }
@@ -2874,6 +3013,167 @@
             setMascotSpeech('在庫からけしたよ');
         }
 
+        // ---- 登録したあとに直す（商品名・賞味期限・お酒/大きい/あたり） ----
+        // 直している途中の入力は下書きに持つ。みんなの在庫の更新などで一覧が描きなおされても、入力が消えないようにするため
+        let editingStock = null; // { id, name, expiry, isAlcohol, isPlush, isJackpot }
+        let editingBulk = null;  // { item（おみやげリストの行そのもの）, name, expiry, isAlcohol, isPlush, isJackpot }
+
+        function escapeAttr(str) {
+            return escapeHtml(String(str ?? '')).replace(/"/g, '&quot;');
+        }
+
+        function itemEditFormHtml(kind, draft, withExpiry) {
+            const p = `${kind}-edit`;
+            const check = (flag, label, accent) => `<label><input type="checkbox" id="${p}-${flag}" class="w-4 h-4 ${accent}" ${draft[flag] ? 'checked' : ''} onchange="updateEditDraft('${kind}', '${flag}', this.checked)"> ${label}</label>`;
+            const linkedNote = kind === 'bulk' && withExpiry ? '<p class="item-edit-note">在庫から入れた商品なので、在庫のほうも同じ内容に直ります</p>' : '';
+            const keys = `onkeydown="handleEditKey(event, '${kind}')"`;
+            return `<div class="item-edit">`
+                + `<div class="item-edit-fields ${withExpiry ? 'has-expiry' : ''}">`
+                + `<div class="min-w-0"><label for="${p}-name" class="item-edit-label">商品名</label><input type="text" id="${p}-name" value="${escapeAttr(draft.name)}" enterkeyhint="done" oninput="updateEditDraft('${kind}', 'name', this.value)" ${keys}></div>`
+                + (withExpiry ? `<div class="min-w-0"><label for="${p}-expiry" class="item-edit-label">賞味期限</label><input type="date" id="${p}-expiry" value="${escapeAttr(draft.expiry)}" oninput="updateEditDraft('${kind}', 'expiry', this.value)" ${keys}></div>` : '')
+                + `</div>`
+                + `<div class="item-edit-flags">${check('isAlcohol', '🍺 お酒', 'accent-pink-400')}${check('isPlush', '🧸 大きい商品', 'accent-pink-400')}${check('isJackpot', '👑 あたり商品', 'accent-yellow-400')}</div>`
+                + linkedNote
+                + `<div class="item-edit-actions"><button type="button" class="item-edit-save" onclick="${kind === 'stock' ? 'saveStockEdit()' : 'saveBulkEdit()'}"><i class="fas fa-check mr-1"></i>保存</button>`
+                + `<button type="button" class="item-edit-cancel" onclick="cancelItemEdit()">やめる</button></div>`
+                + `</div>`;
+        }
+
+        // 一覧を描きなおす前に、直している入力欄にカーソルがあれば覚えておき、描きなおしたあとに戻す
+        function rememberEditFocus() {
+            const active = document.activeElement;
+            const id = active?.id;
+            if (!id || !/^(stock|bulk)-edit-/.test(id)) return () => {};
+            const start = active.selectionStart;
+            const end = active.selectionEnd;
+            return () => {
+                const el = document.getElementById(id);
+                if (!el || el === active) return;
+                el.focus();
+                try { if (start != null) el.setSelectionRange(start, end); } catch { /* date など範囲を持たない欄 */ }
+            };
+        }
+
+        function focusEditName(kind) {
+            const input = document.getElementById(`${kind}-edit-name`);
+            input?.focus();
+            try { input?.setSelectionRange(input.value.length, input.value.length); } catch { /* なにもしない */ }
+        }
+
+        function updateEditDraft(kind, field, value) {
+            const draft = kind === 'stock' ? editingStock : editingBulk;
+            if (draft) draft[field] = value;
+        }
+
+        function handleEditKey(event, kind) {
+            if (event.isComposing) return;
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                if (kind === 'stock') saveStockEdit();
+                else saveBulkEdit();
+            } else if (event.key === 'Escape') {
+                event.preventDefault();
+                cancelItemEdit();
+            }
+        }
+
+        function startStockEdit(id) {
+            const lot = findStock(id);
+            if (!lot) return;
+            editingBulk = null;
+            editingStock = { id, name: lot.name, expiry: lot.expiry, isAlcohol: lot.isAlcohol, isPlush: lot.isPlush, isJackpot: lot.isJackpot };
+            updateBulkList();
+            focusEditName('stock');
+        }
+
+        function startBulkEdit(index) {
+            const item = bulkItems[index];
+            if (!item) return;
+            const lot = findStock(item.stockId);
+            editingStock = null;
+            editingBulk = { item, name: item.name, expiry: lot?.expiry || '', isAlcohol: Boolean(item.isAlcohol), isPlush: Boolean(item.isPlush), isJackpot: Boolean(item.isJackpot) };
+            updateBulkList();
+            focusEditName('bulk');
+        }
+
+        function cancelItemEdit() {
+            editingStock = null;
+            editingBulk = null;
+            updateBulkList();
+        }
+
+        // 名前を変えたら、写真も新しい名前に付ける（写真は商品名ごとに持っているため）
+        function carryPhotoToNewName(oldName, newName) {
+            if (photoKey(oldName) === photoKey(newName)) return;
+            const photo = photoFor(oldName);
+            if (photo && !photoFor(newName)) storePhoto(newName, photo);
+        }
+
+        // 在庫1行と、そこからおみやげリストに入れた分を、同じ内容に直す
+        function applyStockFields(lot, fields) {
+            carryPhotoToNewName(lot.name, fields.name);
+            Object.assign(lot, fields);
+            bulkItems.forEach(item => {
+                if (item.stockId !== lot.id) return;
+                item.name = fields.name;
+                item.isAlcohol = fields.isAlcohol;
+                item.isPlush = fields.isPlush;
+                item.isJackpot = fields.isJackpot;
+            });
+        }
+
+        function readEditDraft(kind, draft) {
+            const name = String(draft.name ?? '').trim();
+            if (!name) {
+                focusEditName(kind);
+                setMascotSpeech('商品名を入れてね！');
+                return null;
+            }
+            return {
+                name,
+                expiry: /^\d{4}-\d{2}-\d{2}$/.test(draft.expiry) ? draft.expiry : '',
+                isAlcohol: Boolean(draft.isAlcohol), isPlush: Boolean(draft.isPlush), isJackpot: Boolean(draft.isJackpot)
+            };
+        }
+
+        function saveStockEdit() {
+            if (!editingStock) return;
+            const lot = findStock(editingStock.id);
+            if (!lot) { cancelItemEdit(); return; }
+            const fields = readEditDraft('stock', editingStock);
+            if (!fields) return;
+            applyStockFields(lot, fields);
+            editingStock = null;
+            saveStock();
+            updateBulkList();
+            saveAppState();
+            setMascotSpeech(`「${shortLabel(fields.name)}」なおしたよ！ ✏️`);
+        }
+
+        function saveBulkEdit() {
+            if (!editingBulk) return;
+            const item = editingBulk.item;
+            if (!bulkItems.includes(item)) { cancelItemEdit(); return; }
+            const fields = readEditDraft('bulk', editingBulk);
+            if (!fields) return;
+            const lot = findStock(item.stockId);
+            if (lot) {
+                // 在庫から入れた商品は、在庫のほうも同じ内容に直す
+                applyStockFields(lot, fields);
+                saveStock();
+            } else {
+                carryPhotoToNewName(item.name, fields.name);
+                item.name = fields.name;
+                item.isAlcohol = fields.isAlcohol;
+                item.isPlush = fields.isPlush;
+                item.isJackpot = fields.isJackpot;
+            }
+            editingBulk = null;
+            updateBulkList();
+            saveAppState();
+            setMascotSpeech(`「${shortLabel(fields.name)}」なおしたよ！ ✏️`);
+        }
+
         // 在庫からおみやげリストへ入れる。入れた数を返す
         function addStockToList(id, amount = 1, options = {}) {
             const lot = findStock(id);
@@ -2934,9 +3234,17 @@
                 list.innerHTML = `<li class="text-center py-6 flex flex-col items-center font-bold"><span class="text-4xl mb-2">📦</span><span class="text-slate-500">写真と賞味期限をつけて、在庫を入れてね</span></li>`;
                 return;
             }
+            const restoreFocus = rememberEditFocus();
             list.innerHTML = sortedStock().map(lot => {
                 const info = expiryInfo(lot.expiry);
                 const photo = photoFor(lot.name);
+                if (editingStock?.id === lot.id) {
+                    const editKinds = kindsOfItem(lot);
+                    const icon = lot.isJackpot ? '👑' : (editKinds.length ? CHALLENGE_KINDS[editKinds[0]].icon : '🎁');
+                    return `<li class="stock-row item-row-editing flex items-start gap-3 bg-white px-3 py-3 rounded-2xl border-2 border-pink-100 shadow-sm">`
+                        + `<label for="stock-photo-input" class="stock-thumb" role="button" tabindex="0" onclick="choosePhotoFor('${lot.id}')" onkeydown="openFilePickerByKey(event, 'stock-photo-input', '${lot.id}')" aria-label="写真をえらぶ">${photo ? `<img class="prize-thumb" src="${photo}" alt="">` : icon}<span class="stock-thumb-cam"><i class="fas fa-camera"></i></span></label>`
+                        + `<div class="min-w-0 flex-1">${itemEditFormHtml('stock', editingStock, true)}</div></li>`;
+                }
                 const kinds = kindsOfItem(lot);
                 const icon = lot.isJackpot ? '👑' : (kinds.length ? CHALLENGE_KINDS[kinds[0]].icon : '🎁');
                 const reserved = reservedCount(lot.id);
@@ -2953,8 +3261,10 @@
                     + `<span class="text-slate-600 text-xs font-black bg-yellow-100/80 px-3 py-1 rounded-full border border-yellow-100 whitespace-nowrap">在庫 ${lot.count}</span>`
                     + `<button onclick="changeStockCount('${lot.id}', 1)" ${lot.count >= MAX_PRIZE_COUNT ? 'disabled' : ''} class="bulk-count-btn w-7 h-7 rounded-full bg-pink-500 text-white border border-pink-500 font-black text-base flex items-center justify-center" aria-label="${name}の在庫を増やす">+</button></span>`
                     + `<button type="button" class="stock-to-list" onclick="addStockToList('${lot.id}')" ${reserved >= lot.count ? 'disabled' : ''}>＋リストへ${reserved ? `（${reserved}こ入れた）` : ''}</button></div></div>`
-                    + `<button onclick="removeStockItem('${lot.id}')" class="text-pink-500 hover:text-pink-600 w-8 h-8 flex items-center justify-center rounded-xl hover:bg-pink-50 transition flex-shrink-0" aria-label="${name}を在庫から消す"><i class="fas fa-times"></i></button></li>`;
+                    + `<div class="flex flex-col sm:flex-row items-center gap-1 flex-shrink-0"><button onclick="startStockEdit('${lot.id}')" class="item-edit-btn w-8 h-8 flex items-center justify-center rounded-xl transition" aria-label="${name}を直す"><i class="fas fa-pen"></i></button>`
+                    + `<button onclick="removeStockItem('${lot.id}')" class="text-pink-500 hover:text-pink-600 w-8 h-8 flex items-center justify-center rounded-xl hover:bg-pink-50 transition flex-shrink-0" aria-label="${name}を在庫から消す"><i class="fas fa-times"></i></button></div></li>`;
             }).join('');
+            restoreFocus();
         }
 
         // ---- 配り終わったら在庫から引く ----
@@ -3221,7 +3531,7 @@
 
             resizeCanvas();
             document.querySelector('.board-scroll').scrollLeft = 0;
-            scheduleGameTask(() => document.getElementById('game-panel').scrollIntoView({ block: 'start', behavior: 'smooth' }), 50);
+            scheduleGameTask(() => scrollBoardGoalIntoView(document.getElementById('game-panel')), 50);
             saveAppState();
         }
 
@@ -3249,10 +3559,16 @@
 
         function resizeCanvas() {
             const scroller = document.querySelector('.board-scroll');
-            const columnWidth = displayMode === 'ipad' ? COL_WIDTH : 48;
+            const landscape = isIpadLandscape();
+            FOOTER_HEIGHT = landscape ? 104 : 130;
+            BOX_GAP = landscape ? 12 : 20;
+            // iPad横向きは列の幅を詰めて、20人まで横スワイプなしで収める（ボタン幅48pxより狭くはしない）
+            const columnWidth = displayMode !== 'ipad' ? 48
+                : landscape ? Math.max(48, Math.min(COL_WIDTH, (scroller.clientWidth - PADDING_SIDE * 2) / Math.max(1, currentCount - 1)))
+                : COL_WIDTH;
             logicalWidth = Math.max(scroller.clientWidth, (currentCount - 1) * columnWidth + PADDING_SIDE * 2, MIN_LOGICAL_WIDTH);
             logicalHeight = displayMode === 'ipad'
-                ? Math.max(420, Math.min(640, window.innerHeight * 0.65))
+                ? ipadBoardHeight(logicalWidth > scroller.clientWidth + 1)
                 : Math.max(540, Math.min(800, scroller.clientWidth * 0.8));
             // Keep the bitmap within tablet canvas limits for a wide board.
             canvasScale = Math.min(window.devicePixelRatio || 1, 2, 4096 / logicalWidth,
@@ -3266,6 +3582,41 @@
             paths = paths.map(path => calculatePath(path.startIndex));
             rebuildParticipantButtons();
             drawBoard();
+        }
+
+        // iPad表示: 結果欄・盤面（ゴールの箱まで）・下に貼りつくバーが1画面に収まる高さにする。
+        // Safari のツールバーの出し入れで高さが揺れないよう、小さいほうの画面の高さで計算する。
+        const IPAD_BAR_FALLBACK = 86;
+        // くじを引くのは iPad の横向きが前提。横向きは結果欄を1行の帯にして、そのぶん盤面を高くする
+        function isIpadLandscape() {
+            return displayMode === 'ipad' && window.innerWidth > window.innerHeight;
+        }
+        function ipadControlsReserve() {
+            const bar = document.querySelector('.game-controls');
+            const barH = Math.min(120, bar?.getBoundingClientRect().height || IPAD_BAR_FALLBACK);
+            return barH + 12 + 10; // バーの高さ + 画面下からの浮き + すきま
+        }
+        function ipadBoardHeight(hasScrollHint) {
+            const viewH = Math.min(window.innerHeight, document.documentElement?.clientHeight || window.innerHeight);
+            const reserved = 12          // 画面上のすきま
+                + (isIpadLandscape() ? 80 : 170) // 結果欄（横向きは1行の帯）
+                + 16                     // 結果欄と盤面のすきま
+                + (hasScrollHint ? 34 : 0) // 「横にスワイプ」の案内
+                + 38                     // 盤面の枠・余白・影
+                + ipadControlsReserve();
+            return Math.max(360, Math.min(640, viewH - reserved));
+        }
+
+        // くじを引いたら、盤面の一番下（ゴールの箱）まで必ず見えるようにスクロールする。
+        // preferTop（結果欄など）も一緒に入るならそれを上端に、入らないときはゴールを優先する。
+        function scrollBoardGoalIntoView(preferTop) {
+            const board = document.querySelector('.canvas-container');
+            if (!board || typeof window.scrollTo !== 'function') return;
+            const viewH = window.innerHeight;
+            const bottomCover = displayMode === 'ipad' ? ipadControlsReserve() : 12;
+            const goalTarget = window.scrollY + board.getBoundingClientRect().bottom + 8 - (viewH - bottomCover);
+            const preferTarget = preferTop ? window.scrollY + preferTop.getBoundingClientRect().top - 12 : -Infinity;
+            window.scrollTo({ top: Math.max(0, goalTarget, preferTarget), behavior: 'smooth' });
         }
 
         function rebuildParticipantButtons() {
@@ -3420,7 +3771,7 @@
                 const isRevealed = revealedResults[i];
                 const boxW = Math.min(Math.max(46, colSpacing * 0.9), PADDING_SIDE * 2 - 8);
                 const boxH = 72; // 高さを固定して見切れを防止
-                const boxY = lineBottom + 20; // フッターのゆとり分、少し下げる
+                const boxY = lineBottom + BOX_GAP; // フッターのゆとり分、少し下げる
                 
                 // ボックスの影（ボタンと同じ金のぷっくり影）
                 ctx.fillStyle = '#f5c518';
@@ -3440,12 +3791,7 @@
                 if (isRevealed) {
                     ctx.fillStyle = isJackpotBox ? '#c98a00' : '#ff2d7a';
                     const result = getCanvasResultLabel(resultBundles[i]);
-                    let resFontSize = Math.min(18, boxW / 3.5);
-                    ctx.font = `900 ${resFontSize}px "M PLUS Rounded 1c"`;
-                    
-                    const maxChars = Math.floor(boxW / resFontSize);
-                    const displayResult = result.length > maxChars ? result.substring(0, maxChars) + '..' : result;
-                    ctx.fillText(displayResult, x, boxY + boxH/2);
+                    drawFittedBoxLabel(ctx, result, x, boxY + boxH / 2, boxW - 12, boxH - 12, Math.min(18, boxW / 3.5));
                 } else {
                     ctx.fillStyle = '#ff2d7a';
                     ctx.font = `900 ${Math.min(28, boxW/1.8)}px "M PLUS Rounded 1c"`;
@@ -3523,20 +3869,21 @@
             const generation = gameGeneration;
             const animation = { startIndex: pathData.startIndex, progress: 0 };
             activeAnimation = animation;
-            let startTime = performance.now();
+            let lastTime = performance.now();
             let jackpotCuePending = bundleHasJackpot(resultBundles[pathData.endIndex]);
-            const duration = animationDuration;
 
+            // はやさは途中で変えられるので、毎フレームそのときの速さで進めた分を足していく
             function loop(now) {
                 if (generation !== gameGeneration) return;
-                animation.progress = Math.min(1, (now - startTime) / duration);
+                animation.progress = Math.min(1, animation.progress + Math.max(0, now - lastTime) / animationDuration);
+                lastTime = now;
                 if (jackpotCuePending && animation.progress >= 0.7) {
                     jackpotCuePending = false;
                     animation.progress = 0.7;
                     drawBoard();
                     playJackpotVideo(() => {
                         if (generation !== gameGeneration) return;
-                        startTime = performance.now() - 0.7 * duration;
+                        lastTime = performance.now();
                         animationFrame = requestAnimationFrame(loop);
                     });
                     return;
@@ -3587,10 +3934,7 @@
         // 結果欄は盤面の直上にあるので、上端に合わせてスクロールすると結果とそのすぐ下の「タップするまる」が同時に見える。
         // 結果欄の高さが確定してからスクロールし、次の操作を妨げない。
         function scrollResultIntoView(msgBox) {
-            const doScroll = () => {
-                msgBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            };
-            scheduleGameTask(doScroll, 120);
+            scheduleGameTask(() => scrollBoardGoalIntoView(msgBox), 120);
         }
 
         function checkAllRevealed() {

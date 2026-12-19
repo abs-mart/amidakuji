@@ -15,7 +15,7 @@ function app() {
     const tasks = new Map();
     let now = 0;
     let nextId = 0;
-    const drawing = new Proxy({}, { get: (obj, key) => obj[key] || (() => {}) });
+    const drawing = new Proxy({ measureText: text => ({ width: Array.from(String(text)).length * 12 }) }, { get: (obj, key) => obj[key] || (() => {}) });
     function element(id) {
         if (!elements.has(id)) {
             const classes = new Set(['game-panel', 'summary-modal', 'alcohol-modal', 'jackpot-video-layer'].includes(id) ? ['hidden'] : []);
@@ -49,7 +49,7 @@ function app() {
     }
     const window = { innerHeight: 1180, devicePixelRatio: 2, addEventListener() {}, matchMedia: () => ({ matches: false }) };
     const context = vm.createContext({
-        console, window, navigator: {}, confirm: () => true,
+        console, window, navigator: {}, confirm: () => true, alert: () => {},
         document: { getElementById: element, querySelector: element, createElement: () => element(Symbol()), addEventListener() {}, body: element('body') },
         localStorage: { setItem: (k, v) => storage.set(k, v), getItem: k => storage.get(k) || null, removeItem: k => storage.delete(k) },
         performance: { now: () => now },
@@ -343,4 +343,86 @@ test('shared stock: joining asks to merge, cloud snapshots replace the copy, and
     assert.deepEqual(ids(), [], 'signing out forgets the copy of the shared stock');
     assert.equal(a.run('isStockCloudJoined()'), false);
     assert.equal(a.run('loadStock(), stockItems.length'), 0);
+});
+
+test('registered stock and list items can be edited; edits follow the stock link and carry the photo', () => {
+    const a = app();
+    a.run(`stockPhotos.set('チョコ', 'data:image/jpeg;base64,AAAA');
+        stockItems = sanitizeStockItems([{id:'choco',name:'チョコ',count:3,expiry:'2099-01-01'}]);
+        bulkItems = [{name:'チョコ',count:2,stockId:'choco'}, {name:'お茶',count:1}];
+        startStockEdit('choco'); updateEditDraft('stock','name','  ビターチョコ '); updateEditDraft('stock','expiry','2099-02-03');
+        updateEditDraft('stock','isJackpot',true); saveStockEdit();`);
+    assert.deepEqual(JSON.parse(a.run('JSON.stringify(stockItems[0])')),
+        { id: 'choco', name: 'ビターチョコ', count: 3, expiry: '2099-02-03', isAlcohol: false, isPlush: false, isJackpot: true });
+    assert.deepEqual(JSON.parse(a.run('JSON.stringify([bulkItems[0].name, bulkItems[0].isJackpot, bulkItems[0].count, bulkItems[0].stockId])')),
+        ['ビターチョコ', true, 2, 'choco'], 'the list entry taken from that stock follows the edit');
+    assert.equal(a.run(`photoFor('ビターチョコ')`), 'data:image/jpeg;base64,AAAA', 'the photo moves to the new name');
+    assert.equal(a.run('editingStock'), null);
+
+    a.run(`startBulkEdit(0); updateEditDraft('bulk','name','ミルクチョコ'); updateEditDraft('bulk','isAlcohol',true); saveBulkEdit();`);
+    assert.equal(a.run('stockItems[0].name'), 'ミルクチョコ', 'editing a list entry from stock also fixes the stock');
+    assert.equal(a.run('stockItems[0].isAlcohol'), true);
+
+    a.run(`startBulkEdit(1); updateEditDraft('bulk','name','   '); saveBulkEdit();`);
+    assert.equal(a.run('bulkItems[1].name'), 'お茶', 'an empty name is not saved');
+    a.run(`updateEditDraft('bulk','name','緑茶'); updateEditDraft('bulk','isPlush',true); saveBulkEdit();`);
+    assert.deepEqual(JSON.parse(a.run('JSON.stringify(bulkItems[1])')), { name: '緑茶', count: 1, isAlcohol: false, isPlush: true, isJackpot: false });
+    assert.equal(a.run('stockItems.length'), 1);
+
+    a.run(`startStockEdit('choco'); updateEditDraft('stock','name','ちがう'); cancelItemEdit();`);
+    assert.equal(a.run('stockItems[0].name'), 'ミルクチョコ', 'cancel keeps the old values');
+    assert.equal(a.run('applyLoadedSetup(loadAppState()), bulkItems[1].name'), '緑茶', 'edits are saved');
+});
+
+test('speed can be changed while a line is moving and continues from the same spot', () => {
+    const a = app();
+    a.run(`currentCount=2; bulkItems=[{name:'お茶',count:2}]; generateAmida(); setSpeed('slow', { silent: true }); startReveal(0, []);`);
+    a.advance(2500);
+    const half = a.run('activeAnimation.progress');
+    assert.ok(half > 0.45 && half < 0.55, `about half way at slow speed (${half})`);
+    a.run(`setSpeed('fast')`);
+    a.advance(100);
+    assert.ok(a.run('activeAnimation.progress') >= half, 'switching speed does not jump back');
+    a.advance(600);
+    assert.equal(a.run('activeAnimation'), null, 'the rest finishes at the fast speed (0.5 × 1200ms)');
+    assert.equal(a.run('revealedResults.filter(Boolean).length'), 1);
+});
+
+test('result box labels are measured so long names shrink, wrap to two lines, then end with …', () => {
+    const a = app();
+    const lines = JSON.parse(a.run(`(() => {
+        const runs = [];
+        for (const text of ['お茶', 'プレミアムロールケーキ', '🍺 クラフトビール飲み比べセット', 'ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOP']) {
+            const drawn = [];
+            let size = 0;
+            const ctx = { set font(value) { size = Number(value.match(/(\\d+(?:\\.\\d+)?)px/)[1]); },
+                measureText: t => ({ width: Array.from(t).length * size }), fillText: t => drawn.push([t, Array.from(t).length * size]) };
+            drawFittedBoxLabel(ctx, text, 0, 0, 100, 60, 18);
+            runs.push(drawn);
+        }
+        return JSON.stringify(runs);
+    })()`));
+    assert.deepEqual(lines[0].map(l => l[0]), ['お茶'], 'short names stay on one line');
+    lines.forEach(run => run.forEach(([text, width]) => assert.ok(width <= 100, `「${text}」 is ${width}px wide`)));
+    assert.equal(lines[1].map(l => l[0]).join(''), 'プレミアムロールケーキ', 'a long name is shown whole when it fits on two lines');
+    assert.ok(lines[3].at(-1)[0].endsWith('…'), 'a name too long for two lines ends with …');
+});
+
+test('iPad landscape fits 20 choices and keeps the same paths after a rotation', () => {
+    for (const [width, height] of [[1133, 690], [1180, 740], [1180, 820], [1366, 950]]) {
+        const a = app();
+        a.window.innerWidth = width;
+        a.window.innerHeight = height;
+        a.element('.board-scroll').clientWidth = Math.min(width - 48, 1200) - 30;
+        a.run("currentCount = 20; setDisplayMode('ipad'); generateAmida(); resizeCanvas()");
+        assert.equal(a.run('logicalWidth'), a.element('.board-scroll').clientWidth);
+        assert.ok(a.run('getColX(1) - getColX(0) >= 48'));
+        const dest = a.run('calculatePath(5).endIndex');
+        a.window.innerWidth = height;
+        a.window.innerHeight = width;
+        a.element('.board-scroll').clientWidth = height - 78;
+        a.run('resizeCanvas()');
+        assert.equal(a.run('calculatePath(5).endIndex'), dest);
+        assert.equal(a.element('board-scroll-hint').hidden, false);
+    }
 });
