@@ -4,6 +4,35 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>おみやげ配布⭐️あみだくじ</title>
+    <script id="season-switch">
+        // 日本時間の12月26日から同じサイト内の通常版へ。端末の地域設定には依存しない。
+        (() => {
+            const cutoff = Date.parse('2026-12-26T00:00:00+09:00');
+            let timer;
+            let switching = false;
+            function checkSeason() {
+                if (switching) return;
+                clearTimeout(timer);
+                const remaining = cutoff - Date.now();
+                if (remaining > 0) {
+                    timer = setTimeout(checkSeason, Math.min(remaining, 86400000));
+                    return;
+                }
+                // 開いたまま日付が変わったとき、進行中の抽選や未確定の入力は中断しない。
+                if (document.body && (document.body.classList.contains('is-playing')
+                    || document.querySelector('.item-edit, #stock-panel[open], input:focus, #bulk-name:not(:placeholder-shown), #setup-panel input[type="checkbox"]:checked')
+                    || document.getElementById('bulk-count')?.value !== '1')) {
+                    timer = setTimeout(checkSeason, 15000);
+                    return;
+                }
+                switching = true;
+                location.replace('./regular.html' + location.search + location.hash);
+            }
+            window.addEventListener('pageshow', checkSeason);
+            document.addEventListener('visibilitychange', checkSeason);
+            checkSeason();
+        })();
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <!-- 抽選画面の3Dの飾り（プレゼント・雪だるま・ツリー）は three.js で組み立てる -->
